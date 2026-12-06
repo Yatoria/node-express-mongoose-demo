@@ -29,7 +29,11 @@ const ArticleSchema = new Schema({
   user: { type: Schema.ObjectId, ref: 'User' },
   comments: [
     {
-      body: { type: String, default: '', maxlength: 1000 },
+      body: {
+        type: String,
+        default: '',
+        maxlength: [1000, 'Comment cannot be longer than 1000 characters']
+      },
       user: { type: Schema.ObjectId, ref: 'User' },
       createdAt: { type: Date, default: Date.now }
     }
@@ -112,13 +116,14 @@ ArticleSchema.methods = {
 
     if (!this.user.email) this.user.email = 'email@product.com';
 
-    notify.comment({
-      article: this,
-      currentUser: user,
-      comment: comment.body
+    return this.save().then(saved => {
+      notify.comment({
+        article: this,
+        currentUser: user,
+        comment: comment.body
+      });
+      return saved;
     });
-
-    return this.save();
   },
 
   /**
