@@ -116,13 +116,14 @@ ArticleSchema.methods = {
 
     if (!this.user.email) this.user.email = 'email@product.com';
 
-    notify.comment({
-      article: this,
-      currentUser: user,
-      comment: comment.body
+    return this.save().then(saved => {
+      notify.comment({
+        article: this,
+        currentUser: user,
+        comment: comment.body
+      });
+      return saved;
     });
-
-    return this.save();
   },
 
   /**
