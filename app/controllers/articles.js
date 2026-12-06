@@ -28,7 +28,7 @@ exports.load = async(function*(req, res, next, id) {
  * List
  */
 
-exports.index = async(function*(req, res) {
+exports.index = async(function*(req, res, next) {
   const page = (req.query.page > 0 ? req.query.page : 1) - 1;
   const _id = req.query.item;
   const limit = 15;
@@ -39,8 +39,13 @@ exports.index = async(function*(req, res) {
 
   if (_id) options.criteria = { _id };
 
-  const articles = yield Article.list(options);
-  const count = yield Article.countDocuments();
+  let articles, count;
+  try {
+    articles = yield Article.list(options);
+    count = yield Article.countDocuments();
+  } catch (err) {
+    return next(err);
+  }
 
   res.render('articles/index', {
     title: 'Articles',
@@ -126,8 +131,12 @@ exports.show = function(req, res) {
  * Delete an article
  */
 
-exports.destroy = async(function*(req, res) {
-  yield req.article.remove();
+exports.destroy = async(function*(req, res, next) {
+  try {
+    yield req.article.remove();
+  } catch (err) {
+    return next(err);
+  }
   req.flash('info', 'Deleted successfully');
   res.redirect('/articles');
 });

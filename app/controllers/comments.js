@@ -21,9 +21,14 @@ exports.load = function(req, res, next, id) {
  * Create comment
  */
 
-exports.create = async(function*(req, res) {
+exports.create = async(function*(req, res, next) {
   const article = req.article;
-  yield article.addComment(req.user, req.body);
+  try {
+    yield article.addComment(req.user, req.body);
+  } catch (err) {
+    if (err.name !== 'ValidationError') return next(err);
+    req.flash('error', Object.values(err.errors).map(e => e.message));
+  }
   res.redirect(`/articles/${article._id}`);
 });
 
@@ -31,8 +36,12 @@ exports.create = async(function*(req, res) {
  * Delete comment
  */
 
-exports.destroy = async(function*(req, res) {
-  yield req.article.removeComment(req.params.commentId);
+exports.destroy = async(function*(req, res, next) {
+  try {
+    yield req.article.removeComment(req.params.commentId);
+  } catch (err) {
+    return next(err);
+  }
   req.flash('info', 'Removed comment');
   res.redirect(`/articles/${req.article.id}`);
 });
